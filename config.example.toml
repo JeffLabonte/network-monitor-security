@@ -2,11 +2,91 @@
 interface = "auto"
 blocked_countries = ["CN", "RU"]
 
-# Optional authenticated ntfy backend. Keep the token outside this file.
+# Passive capture controls. The filter is compiled by libpcap and is never
+# used for transmission. Keep it metadata-only; packet payloads are discarded.
+# [capture]
+# filter = "tcp or udp"
+# stats_interval_secs = 30
+# summary_interval_secs = 30
+# max_restarts = 3
+
+# Linux libpcap interface used by `run`. `auto` selects libpcap's default
+# device. Capture is passive Ethernet IPv4/IPv6 TCP/UDP metadata only.
+
+# Notifications are disabled unless enabled is explicitly set to true.
+# Providers use HTTP endpoints so deployments can choose an email/SMS gateway.
+# Keep all bearer tokens outside this file.
 # [notify]
+# enabled = true
+# max_attempts = 3
+# retry_delay_ms = 1000
+# dead_letter_path = "/var/lib/network-monitor/notification-dead-letters.jsonl"
+# [notify.ntfy]
 # endpoint = "https://ntfy.example.com"
 # topic = "network-monitor"
 # token_env = "NETWORK_MONITOR_NTFY_TOKEN"
 # priority = "high"
 # tags = ["warning", "shield"]
 # title = "Network Monitor"
+# [notify.email]
+# endpoint = "https://mail-gateway.example/send"
+# token_env = "NETWORK_MONITOR_EMAIL_TOKEN"
+# [notify.sms]
+# endpoint = "https://sms-gateway.example/send"
+# token_env = "NETWORK_MONITOR_SMS_TOKEN"
+# [notify.pushover]
+# endpoint = "https://api.pushover.net/1/messages.json"
+# token_env = "NETWORK_MONITOR_PUSHOVER_TOKEN"
+
+# Optional local MaxMind GeoIP2/GeoLite2 country database. Obtain it from
+# MaxMind under its applicable license; no database is bundled here.
+# [geoip]
+# database_path = "/var/lib/network-monitor/GeoIP2-Country.mmdb"
+# update_url = "https://your-managed-source.example/GeoIP2-Country.mmdb"
+
+# Passive inventory is disabled by default. Capture integrations can feed
+# observations into the inventory crate without transmitting packets.
+# [inventory]
+# enabled = true
+# eol_labels = ["Windows 7"]
+
+# Passive alert detection thresholds. Detection only evaluates observations
+# supplied by capture integrations; it never probes or transmits packets.
+# [detection]
+# enabled = true
+# anomaly_minimum_bytes = 100000
+# anomaly_multiplier = 4
+# disruption_threshold = 10
+# disruption_window_secs = 10
+
+# Optional Linux-only wireless observation. The interface must be provisioned
+# separately in monitor mode; this adapter only reads 802.11 management frames.
+# It never injects, transmits, jams, scans, or stores raw payloads.
+# [wireless]
+# enabled = true
+# interface = "wlan0mon"
+
+# Optional local read-only dashboard. Keep this bound to localhost unless
+# access from another trusted host is explicitly required.
+[dashboard]
+enabled = true
+bind = "127.0.0.1:8080"
+
+# Bounded in-memory flow retention. Existing configurations use this stable
+# default when the section is omitted.
+# [retention]
+# flow_window_capacity = 64
+# The same bound is used for in-memory aggregated flow state.
+
+# Optional versioned SQLite persistence. Disabled by default to preserve the
+# existing passive runtime behavior. Only metadata and bounded flow summaries
+# are stored; raw packet payloads are never written.
+# [persistence]
+# enabled = true
+# path = "/var/lib/network-monitor/network-monitor.sqlite"
+# [persistence.retention]
+# alert_days = 30
+# device_days = 90
+# flow_days = 7
+# notification_days = 30
+# flow_summary_capacity = 10000

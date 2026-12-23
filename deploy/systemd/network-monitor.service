@@ -1,0 +1,33 @@
+[Unit]
+Description=Passive Network Monitor (Ethernet and optional wireless observation)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=network-monitor
+Group=network-monitor
+ExecStart=/usr/bin/network-monitor --config /etc/network-monitor/config.toml run
+EnvironmentFile=-/etc/network-monitor/network-monitor.env
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+# Wireless capture requires an administrator-provisioned monitor-mode interface;
+# the service does not change interface mode or transmit frames.
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_PACKET
+StateDirectory=network-monitor
+ReadWritePaths=/var/lib/network-monitor
+
+[Install]
+WantedBy=multi-user.target

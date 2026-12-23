@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 pub struct DeviceObservation {
@@ -14,6 +15,49 @@ pub struct DeviceFingerprint {
     pub label: String,
     pub confidence: u8,
     pub end_of_life: bool,
+}
+
+#[derive(Debug, Default)]
+pub struct DeviceInventory {
+    observations: HashMap<String, DeviceObservation>,
+}
+
+impl DeviceInventory {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Records passive metadata observed for a device, replacing only fields
+    /// that were present in the latest observation.
+    pub fn observe(&mut self, observation: DeviceObservation) {
+        let entry = self
+            .observations
+            .entry(observation.mac.clone())
+            .or_default();
+        entry.mac = observation.mac;
+        if observation.dhcp_vendor.is_some() {
+            entry.dhcp_vendor = observation.dhcp_vendor;
+        }
+        if observation.mdns_name.is_some() {
+            entry.mdns_name = observation.mdns_name;
+        }
+        if observation.ttl.is_some() {
+            entry.ttl = observation.ttl;
+        }
+        if observation.tcp_signature.is_some() {
+            entry.tcp_signature = observation.tcp_signature;
+        }
+    }
+
+    #[must_use]
+    pub fn snapshot(&self) -> Vec<DeviceFingerprint> {
+        self.observations.values().map(fingerprint).collect()
+    }
+
+    pub fn observations(&self) -> impl Iterator<Item = &DeviceObservation> {
+        self.observations.values()
+    }
 }
 
 #[must_use]
@@ -84,5 +128,23 @@ mod tests {
         let result = fingerprint(&DeviceObservation::default());
         assert_eq!(result.label, "unknown");
         assert_eq!(result.confidence, 0);
+    }
+
+    #[test]
+    fn inventory_merges_passive_observations_by_mac() {
+        let mut inventory = DeviceInventory::new();
+        inventory.observe(DeviceObservation {
+            mac: "02:00:00:00:00:01".to_owned(),
+            mdns_name: Some("laptop.local".to_owned()),
+            ..DeviceObservation::default()
+        });
+        inventory.observe(DeviceObservation {
+            mac: "02:00:00:00:00:01".to_owned(),
+            dhcp_vendor: Some("Example OS".to_owned()),
+            ..DeviceObservation::default()
+        });
+        let observation = inventory.observations().next().unwrap();
+        assert_eq!(observation.mdns_name.as_deref(), Some("laptop.local"));
+        assert_eq!(observation.dhcp_vendor.as_deref(), Some("Example OS"));
     }
 }

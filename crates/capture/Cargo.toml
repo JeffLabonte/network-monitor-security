@@ -5,7 +5,10 @@ edition = "2024"
 license = "GPL-3.0-or-later"
 
 [dependencies]
+inventory = { path = "../inventory" }
+pcap = "2.3"
 serde = { version = "1", features = ["derive"] }
+thiserror = "2"
 
 [lints]
 workspace = true

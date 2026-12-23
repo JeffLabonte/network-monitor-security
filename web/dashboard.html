@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Network Monitor</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { background:#10151c; color:#e8eef5; margin:0; }
+    main { max-width:1200px; margin:auto; padding:24px; }
+    h1 { margin-top:0; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+    .card { background:#19222d; border:1px solid #2b3a4a; border-radius:10px; padding:16px; }
+    .value { font-size:1.7rem; font-weight:700; margin-top:8px; }
+    .ok { color:#6ee7a0; } .warn { color:#f8c66d; }
+    table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:8px; border-bottom:1px solid #2b3a4a; }
+    .section { margin-top:20px; overflow:auto; }
+    small { color:#9fb0c0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Network Monitor</h1>
+  <p><span id="status">Connecting...</span> <small id="updated"></small></p>
+  <section class="grid">
+    <div class="card">Packets received<div class="value" id="received">-</div></div>
+    <div class="card">Packets dropped<div class="value" id="dropped">-</div></div>
+    <div class="card">Tracked flows<div class="value" id="flows">-</div></div>
+    <div class="card">Tracked devices<div class="value" id="devices">-</div></div>
+    <div class="card">Alerts<div class="value" id="alerts">-</div></div>
+    <div class="card">Pending notifications<div class="value" id="pending">-</div></div>
+  </section>
+  <section class="section card"><h2>Recent alerts</h2><div id="alert-list">No alerts yet.</div></section>
+  <section class="section card"><h2>Recent flows</h2><div id="flow-list">No flows yet.</div></section>
+  <section class="section card"><h2>Observed devices</h2><div id="device-list">No devices yet.</div></section>
+</main>
+<script>
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const table = (headers, rows) => rows.length
+  ? `<table><thead><tr>${headers.map(esc).map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`
+  : 'None observed.';
+async function refresh() {
+  try {
+    const data = await fetch('/api/status', {cache:'no-store'}).then(response => response.json());
+    document.querySelector('#status').textContent = data.status;
+    document.querySelector('#status').className = data.status === 'running' ? 'ok' : 'warn';
+    document.querySelector('#updated').textContent = data.last_event_at ? `updated ${new Date(data.last_event_at * 1000).toLocaleTimeString()}` : '';
+    document.querySelector('#received').textContent = data.capture.received.toLocaleString();
+    document.querySelector('#dropped').textContent = (data.capture.dropped + data.capture.interface_dropped).toLocaleString();
+    document.querySelector('#flows').textContent = data.runtime.tracked_flows.toLocaleString();
+    document.querySelector('#devices').textContent = data.devices.length.toLocaleString();
+    document.querySelector('#alerts').textContent = data.alerts.length.toLocaleString();
+    document.querySelector('#pending').textContent = data.pending_notifications.toLocaleString();
+    document.querySelector('#alert-list').innerHTML = table(['Severity','Rule','Evidence','Action'], data.alerts.map((a, index) => `<tr><td>${esc(a.severity)}</td><td>${esc(a.rule)}</td><td>${esc(a.evidence)}</td><td><button onclick="sendAlert(${index})">Send</button></td></tr>`));
+    document.querySelector('#flow-list').innerHTML = table(['Path','Source','Destination','Countries','Protocol','Bytes','Packets'], data.flow_details.slice(-50).reverse().map(f => `<tr><td>${esc(f.path)} (${esc(f.source_scope)} → ${esc(f.destination_scope)})</td><td>${esc(f.source)}</td><td>${esc(f.destination)}</td><td>${esc(f.source_country || '—')} → ${esc(f.destination_country || '—')}</td><td>${esc(f.protocol)}</td><td>${f.bytes.toLocaleString()}</td><td>${f.packets.toLocaleString()}</td></tr>`));
+    document.querySelector('#device-list').innerHTML = table(['Device','Confidence','End of life'], data.devices.map(d => `<tr><td>${esc(d.label)}</td><td>${d.confidence}%</td><td>${d.end_of_life ? 'Yes' : 'No'}</td></tr>`));
+  } catch (error) {
+    document.querySelector('#status').textContent = 'Dashboard unavailable';
+    document.querySelector('#status').className = 'warn';
+  }
+}
+async function sendAlert(index) {
+  const response = await fetch('/api/alerts/send', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({index})
+  });
+  if (!response.ok) alert('The alert could not be queued for delivery.');
+  refresh();
+}
+refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>

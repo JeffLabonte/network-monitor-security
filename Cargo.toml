@@ -19,6 +19,7 @@ description = "Defensive, passive network monitoring and alerting for Linux"
 
 [dependencies]
 alert = { path = "crates/alert" }
+async-trait = "0.1"
 capture = { path = "crates/capture" }
 clap = { version = "4.5", features = ["derive", "env"] }
 geoip = { path = "crates/geoip" }
@@ -26,6 +27,8 @@ inventory = { path = "crates/inventory" }
 notify = { path = "crates/notify" }
 quarantine = { path = "crates/quarantine" }
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
 toml = "0.9"

@@ -6,8 +6,12 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 alert = { path = "../alert" }
+async-trait = "0.1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 thiserror = "2"
+tokio = { version = "1", features = ["time"] }
 
 [lints]
 workspace = true
