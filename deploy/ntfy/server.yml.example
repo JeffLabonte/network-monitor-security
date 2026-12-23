@@ -1,0 +1,6 @@
+base-url: https://ntfy.example.invalid
+listen-http: 0.0.0.0:80
+auth-file: /var/lib/ntfy/user.db
+auth-default-access: deny-all
+cache-file: /var/cache/ntfy/cache.db
+behind-proxy: false

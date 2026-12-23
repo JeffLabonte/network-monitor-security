@@ -1,0 +1,3 @@
+# Copy to config.toml and adjust for the host.
+interface = "auto"
+blocked_countries = ["CN", "RU"]

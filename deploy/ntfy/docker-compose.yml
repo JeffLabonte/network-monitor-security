@@ -1,0 +1,21 @@
+services:
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    command: serve
+    environment:
+      TZ: America/Toronto
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./server.yml:/etc/ntfy/server.yml:ro
+      - ntfy-cache:/var/cache/ntfy
+      - ntfy-lib:/var/lib/ntfy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  ntfy-cache:
+  ntfy-lib:
