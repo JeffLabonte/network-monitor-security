@@ -76,3 +76,32 @@ fn load_config(path: &PathBuf) -> Result<Config, Box<dyn std::error::Error>> {
     let contents = fs::read_to_string(path)?;
     Ok(toml::from_str(&contents)?)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_interface_is_auto() {
+        assert_eq!(default_interface(), "auto");
+    }
+
+    #[test]
+    fn config_can_be_loaded_from_toml() {
+        let path = std::env::temp_dir().join("network-monitor-config.toml");
+        fs::write(
+            &path,
+            "interface = \"eth0\"\nblocked_countries = [\"CN\"]\n",
+        )
+        .unwrap();
+        let config = load_config(&path).unwrap();
+        assert_eq!(config.interface, "eth0");
+        assert_eq!(config.blocked_countries, ["CN"]);
+        fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn missing_config_is_an_error() {
+        assert!(load_config(&PathBuf::from("/definitely/missing.toml")).is_err());
+    }
+}

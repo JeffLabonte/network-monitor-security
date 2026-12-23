@@ -6,6 +6,7 @@
 - [ ] Add country, behavioural anomaly, and passive disruption detection with JSON/CLI output.
 - [ ] Add asynchronous email, SMS, ntfy, and Pushover notification delivery with dead-letter handling.
 - [ ] Add dry-run-first nftables quarantine and complete integrated CLI wiring.
+- [x] Publish user, architecture, and Rust API documentation through GitHub Pages.
 
 All milestones must preserve the passive-only boundary and pass:
 

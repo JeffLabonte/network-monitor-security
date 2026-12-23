@@ -1,0 +1,11 @@
+[book]
+title = "Network Monitor Security"
+description = "User and architecture documentation for a GPLv3 defensive network monitor."
+authors = ["Jeff Labonte"]
+language = "en"
+src = "src"
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+git-repository-url = "https://github.com/JeffLabonte/network-monitor-security"

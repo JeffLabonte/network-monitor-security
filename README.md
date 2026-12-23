@@ -23,3 +23,10 @@ cargo run -- validate-config --config config.toml
 
 Capture backends and privileged operations will be added behind explicit,
 testable interfaces as the milestones in [`docs/PLAN.md`](docs/PLAN.md) land.
+
+## Documentation
+
+The user and architecture guide is built with mdBook, while Rust API
+documentation is generated with rustdoc. GitHub Actions publishes both
+together to GitHub Pages. After enabling **Settings > Pages > Source: GitHub
+Actions**, use the workflow-generated Pages URL.

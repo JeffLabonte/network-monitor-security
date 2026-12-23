@@ -125,4 +125,21 @@ mod tests {
         assert_eq!(tracker.snapshot()[0].bytes, 15);
         assert_eq!(tracker.snapshot()[0].packets, 2);
     }
+
+    #[test]
+    fn zero_capacity_window_discards_observations() {
+        let mut window = RollingWindow::new(0);
+        window.push(FlowObservation {
+            key: FlowKey {
+                source: "192.0.2.1".parse().unwrap(),
+                destination: "198.51.100.1".parse().unwrap(),
+                source_port: 1,
+                destination_port: 2,
+                protocol: Protocol::Udp,
+            },
+            bytes: 1,
+            packets: 1,
+        });
+        assert!(window.observations().is_empty());
+    }
 }

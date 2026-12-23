@@ -1,0 +1,68 @@
+name: Documentation
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache Cargo registry and build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+      - name: Install mdBook
+        uses: taiki-e/install-action@v2
+        with:
+          tool: mdbook
+      - name: Build user and architecture guide
+        working-directory: docs
+        run: mdbook build . --dest-dir ../target/pages
+      - name: Build Rust API reference
+        run: cargo doc --no-deps --workspace
+      - name: Add API reference and redirect
+        shell: bash
+        run: |
+          mkdir -p target/pages/api
+          cp -R target/doc/. target/pages/api/
+          cat > target/pages/api/index.html <<'EOF'
+          <!doctype html>
+          <meta http-equiv="refresh" content="0; url=./network_monitor/index.html">
+          <link rel="canonical" href="./network_monitor/index.html">
+          <title>API Reference</title>
+          <p>Redirecting to the <a href="./network_monitor/index.html">API reference</a>...</p>
+          EOF
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: target/pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
