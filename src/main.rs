@@ -36,6 +36,8 @@ struct Config {
     interface: String,
     #[serde(default)]
     blocked_countries: Vec<String>,
+    #[serde(default)]
+    notify: Option<notify::NtfyConfig>,
 }
 
 fn default_interface() -> String {
@@ -52,10 +54,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     match cli.command {
         Command::ValidateConfig => {
-            println!("configuration is valid (interface: {})", config.interface);
+            println!(
+                "configuration is valid (interface: {}, ntfy: {})",
+                config.interface,
+                if config.notify.is_some() {
+                    "configured"
+                } else {
+                    "disabled"
+                }
+            );
         }
         Command::Run => {
-            info!(interface = %config.interface, countries = ?config.blocked_countries, "monitor ready");
+            info!(
+                interface = %config.interface,
+                countries = ?config.blocked_countries,
+                ntfy_configured = config.notify.is_some(),
+                "monitor ready"
+            );
             tokio::signal::ctrl_c().await?;
         }
         Command::Quarantine { target, apply } => {

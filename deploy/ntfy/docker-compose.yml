@@ -15,7 +15,34 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+  # Optional: expose ntfy only to your tailnet. Set TS_AUTHKEY in .env and
+  # start with: docker compose --profile tailscale up -d
+  tailscale:
+    image: tailscale/tailscale:stable
+    profiles: ["tailscale"]
+    network_mode: "service:ntfy"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_HOSTNAME: ${TS_HOSTNAME:-network-monitor-ntfy}
+      TS_STATE_DIR: /var/lib/tailscale
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+    command:
+      - sh
+      - -ec
+      - |
+        tailscaled --state="${TS_STATE_DIR}/tailscaled.state" &
+        until tailscale status >/dev/null 2>&1; do sleep 1; done
+        tailscale up --authkey="${TS_AUTHKEY}" --hostname="${TS_HOSTNAME}"
+        tailscale serve --bg http://127.0.0.1:80
+        wait
 
 volumes:
   ntfy-cache:
   ntfy-lib:
+  tailscale-state:

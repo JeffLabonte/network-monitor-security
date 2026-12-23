@@ -6,6 +6,8 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 alert = { path = "../alert" }
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
 
 [lints]
 workspace = true
